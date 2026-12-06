@@ -21,27 +21,37 @@ public class ExampleMod {
     private void onPlayerTickPre(PlayerTickEvent.Pre event) {
         if (event.getEntity() instanceof LocalPlayer player && player.level().isClientSide()) {
             
+            // 1. 刚受到伤害时
             if (player.hurtTime == 10) {
-                // 15% 失误率，模拟手滑
-                if (random.nextInt(100) < 15) {
+                int chance = random.nextInt(100);
+                
+                // 【5% 失误】：极小概率模拟手滑，绝对的安全牌
+                if (chance < 5) {
                     return; 
                 }
-                isHurt = true;
-                // 【核心修改】：1 或 2 个 Tick（50ms 或 100ms）
-                jumpTimer = 1 + random.nextInt(2); 
+                // 【70% 极限瞬发】：1 Tick (50ms) 极速起跳！
+                else if (chance < 75) {
+                    isHurt = true;
+                    jumpTimer = 1;
+                }
+                // 【25% 掩护延迟】：2 Tick (100ms) 作为掩护
+                else {
+                    isHurt = true;
+                    jumpTimer = 2;
+                }
             }
 
+            // 2. 倒计时逻辑
             if (isHurt) {
                 if (jumpTimer > 0) {
                     jumpTimer--;
                 } else {
+                    // 时间到了，如果在地面且存活，直接起跳
                     if (player.onGround() && player.isAlive()) {
+                        // 纯原版 API，无任何底层修改，绝对合法
                         player.jumpFromGround();
-                        // 删除了音效和提示，实战更清爽
-                        isHurt = false;
-                    } else {
-                        isHurt = false; 
                     }
+                    isHurt = false; 
                 }
             }
         }
