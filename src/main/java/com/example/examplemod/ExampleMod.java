@@ -1,57 +1,39 @@
 package com.example.examplemod;
 
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import java.util.Random;
 
 @Mod(ExampleMod.MODID)
 public class ExampleMod {
     public static final String MODID = "jumpreset";
-    private final Random random = new Random();
-    private boolean isHurt = false;
-    private int jumpTimer = 0;
 
     public ExampleMod(IEventBus modEventBus) {
+        // 监听 Tick 的 Pre 阶段（游戏主循环的最开始）
         NeoForge.EVENT_BUS.addListener(this::onPlayerTickPre);
     }
 
     private void onPlayerTickPre(PlayerTickEvent.Pre event) {
         if (event.getEntity() instanceof LocalPlayer player && player.level().isClientSide()) {
             
-            // 1. 刚受到伤害时
-            if (player.hurtTime == 10) {
-                int chance = random.nextInt(100);
+            // hurtTime == 10 代表玩家这一瞬间刚刚受到了伤害（硬直刚触发）
+            if (player.hurtTime == 10 && player.isAlive()) {
                 
-                // 【5% 失误】：极小概率模拟手滑，绝对的安全牌
-                if (chance < 5) {
-                    return; 
-                }
-                // 【70% 极限瞬发】：1 Tick (50ms) 极速起跳！
-                else if (chance < 75) {
-                    isHurt = true;
-                    jumpTimer = 1;
-                }
-                // 【25% 掩护延迟】：2 Tick (100ms) 作为掩护
-                else {
-                    isHurt = true;
-                    jumpTimer = 2;
-                }
-            }
-
-            // 2. 倒计时逻辑
-            if (isHurt) {
-                if (jumpTimer > 0) {
-                    jumpTimer--;
-                } else {
-                    // 时间到了，如果在地面且存活，直接起跳
-                    if (player.onGround() && player.isAlive()) {
-                        // 纯原版 API，无任何底层修改，绝对合法
-                        player.jumpFromGround();
-                    }
-                    isHurt = false; 
+                // 1. 瞬间清除受击硬直（让你立刻能动）
+                player.hurtTime = 0;
+                
+                // 2. 提示与音效
+                player.displayClientMessage(Component.literal("§c[跳跃重置] 0延迟触发！"), false);
+                player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
+                
+                // 3. 只要在地面上，就无视一切强行起跳
+                if (player.onGround()) {
+                    // 调用原版跳跃，同时直接覆写 Y 轴速度，去除服务端的击退影响
+                    player.setDeltaMovement(player.getDeltaVelocity().x, 0.42, player.getDeltaVelocity().z);
                 }
             }
         }
