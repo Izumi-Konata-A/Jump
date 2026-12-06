@@ -1,6 +1,5 @@
 package com.example.examplemod;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -15,7 +14,6 @@ public class ExampleMod {
     private float lastHealth = 20.0f;
 
     public ExampleMod(IEventBus modEventBus) {
-        // 监听 PlayerTickEvent，这是双端通用的事件
         NeoForge.EVENT_BUS.addListener(this::onPlayerTick);
     }
 
@@ -23,24 +21,18 @@ public class ExampleMod {
         // 仅在客户端运行
         if (event.getEntity() instanceof LocalPlayer player && player.level().isClientSide()) {
             
-            // 初始化血量
-            if (lastHealth == 20.0f && player.getHealth() < 20.0f) {
-                lastHealth = player.getHealth();
-            }
-
             // 如果血量突然下降，说明受到了伤害
             if (player.getHealth() < lastHealth && player.isAlive()) {
                 
-                // 1. 客户端聊天栏提示（绝对能看见）
-                player.displayClientMessage(Component.literal("§c[跳跃重置] 客户端检测到受击！"), false);
+                // 1. 聊天栏提示
+                player.displayClientMessage(Component.literal("§c[跳跃重置] 触发！"), false);
                 
-                // 2. 播放经验球音效（只在你电脑上响）
+                // 2. 播放经验球音效
                 player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
                 
-                // 3. 如果站在地上，强行给一个向上的冲量
+                // 3. 使用原版 API 强制起跳，绝对不会报错
                 if (player.onGround()) {
-                    player.setDeltaMovement(player.getDeltaMovement().x, 0.42, player.getDeltaMovement().z);
-                    player.hasImpulse = true;
+                    player.jumpFromGround();
                 }
             }
             
