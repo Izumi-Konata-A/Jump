@@ -13,27 +13,22 @@ public class ExampleMod {
     public static final String MODID = "jumpreset";
 
     public ExampleMod(IEventBus modEventBus) {
-        // 监听 Tick 的 Pre 阶段（游戏主循环的最开始）
         NeoForge.EVENT_BUS.addListener(this::onPlayerTickPre);
     }
 
     private void onPlayerTickPre(PlayerTickEvent.Pre event) {
         if (event.getEntity() instanceof LocalPlayer player && player.level().isClientSide()) {
             
-            // hurtTime == 10 代表玩家这一瞬间刚刚受到了伤害（硬直刚触发）
+            // hurtTime == 10 就是受击的那一瞬间（原版的硬直最大值）
             if (player.hurtTime == 10 && player.isAlive()) {
                 
-                // 1. 瞬间清除受击硬直（让你立刻能动）
-                player.hurtTime = 0;
-                
-                // 2. 提示与音效
-                player.displayClientMessage(Component.literal("§c[跳跃重置] 0延迟触发！"), false);
-                player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-                
-                // 3. 只要在地面上，就无视一切强行起跳
+                // 1. 直接调用原版起跳，不等任何硬直结束！
                 if (player.onGround()) {
-                    // 调用原版跳跃，同时直接覆写 Y 轴速度，去除服务端的击退影响
-                    player.setDeltaMovement(player.getDeltaVelocity().x, 0.42, player.getDeltaVelocity().z);
+                    player.jumpFromGround();
+                    
+                    // 2. 给点提示，告诉你瞬间成功了
+                    player.displayClientMessage(Component.literal("§a[跳跃重置] 瞬间触发！"), false);
+                    player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
                 }
             }
         }
