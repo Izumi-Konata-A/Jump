@@ -11,33 +11,26 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @Mod(ExampleMod.MODID)
 public class ExampleMod {
     public static final String MODID = "jumpreset";
-    private float lastHealth = 20.0f;
 
     public ExampleMod(IEventBus modEventBus) {
-        NeoForge.EVENT_BUS.addListener(this::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerTickPre);
     }
 
-    private void onPlayerTick(PlayerTickEvent.Post event) {
-        // 仅在客户端运行
+    private void onPlayerTickPre(PlayerTickEvent.Pre event) {
         if (event.getEntity() instanceof LocalPlayer player && player.level().isClientSide()) {
             
-            // 如果血量突然下降，说明受到了伤害
-            if (player.getHealth() < lastHealth && player.isAlive()) {
+            // hurtTime == 10 就是受击的那一瞬间（原版的硬直最大值）
+            if (player.hurtTime == 10 && player.isAlive()) {
                 
-                // 1. 聊天栏提示
-                player.displayClientMessage(Component.literal("§c[跳跃重置] 触发！"), false);
-                
-                // 2. 播放经验球音效
-                player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-                
-                // 3. 使用原版 API 强制起跳，绝对不会报错
+                // 1. 直接调用原版起跳，不等任何硬直结束！
                 if (player.onGround()) {
                     player.jumpFromGround();
+                    
+                    // 2. 给点提示，告诉你瞬间成功了
+                    player.displayClientMessage(Component.literal("§a[跳跃重置] 瞬间触发！"), false);
+                    player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
                 }
             }
-            
-            // 更新血量记录
-            lastHealth = player.getHealth();
         }
     }
 }
